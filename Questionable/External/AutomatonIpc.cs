@@ -50,6 +50,19 @@ internal sealed class AutomatonIpc : Ipc
 
                 return false;
             }
+            // porting-note(api13): Automaton registers this IPC before its ConfigService has loaded, so a call
+            // during Automaton's own startup throws NullReferenceException inside the provider, which Dalamud
+            // surfaces as TargetInvocationException -- not an IpcError. Uncaught here it failed Questionable's ctor.
+            catch (Exception e)
+            {
+                if (!_loggedIpcError)
+                {
+                    _loggedIpcError = true;
+                    _logger.LogWarning(e, "Automaton tweak status query failed, treating auto-snipe as disabled");
+                }
+
+                return false;
+            }
         }
     }
 
