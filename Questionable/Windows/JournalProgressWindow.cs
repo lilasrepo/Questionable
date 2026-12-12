@@ -1,9 +1,11 @@
-﻿using System;
+﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
+using System;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
 using Questionable.Controller;
 using Questionable.Windows.Common;
+
 namespace Questionable.Windows;
 
 [RegisterSingleton]
@@ -25,7 +27,7 @@ internal sealed class JournalProgressWindow : LWindow, IDisposable
         RedoComponent redoComponent,
         QuestRegistry questRegistry,
         IClientState clientState)
-        : base(_L("Journal Progress") + "###QuestionableJournalProgress")
+        : base(_L("Journal Progress") + "###QuestionableJournalProgress", ImGuiWindowFlags.AlwaysVerticalScrollbar)
     {
         _questJournalComponent = questJournalComponent;
         _alliedSocietyJournalComponent = alliedSocietyJournalComponent;

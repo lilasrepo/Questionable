@@ -248,6 +248,16 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                     Save();
                 }
 
+                using (ImRaii.Disabled(!showIncompleteSeasonalEvents))
+                {
+                    bool showCompleteSeasonalEvents = Configuration.General.ShowCompleteSeasonalEvents;
+                    if (ImGui.Checkbox(_L("Continue showing completed seasonal events"), ref showCompleteSeasonalEvents))
+                    {
+                        Configuration.General.ShowCompleteSeasonalEvents = showCompleteSeasonalEvents;
+                        Save();
+                    }
+                }
+
                 bool questIcons = Configuration.General.QuestIcons;
                 if (ImGui.Checkbox(_L("Show quest icons"), ref questIcons))
                 {
@@ -285,12 +295,28 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                     Save();
                 }
 
+                bool hideLevel = Configuration.General.HideQuestRequiredLevel;
+                if (ImGui.Checkbox(_L("Hide quest level badge"), ref hideLevel))
+                {
+                    Configuration.General.HideQuestRequiredLevel = hideLevel;
+                    Save();
+                }
+
                 bool hideQuestStartedJob = Configuration.General.HideQuestStartedJob;
                 if (ImGui.Checkbox(_L("Hide which job a quest was started with"), ref hideQuestStartedJob))
                 {
                     Configuration.General.HideQuestStartedJob = hideQuestStartedJob;
                     Save();
                 }
+
+                bool hideThingsNotAvailable = Configuration.General.HideThingsNotAvailable;
+                if (ImGui.Checkbox(_L("Hide things unavailable in your account's unlocked expansions"), ref hideThingsNotAvailable))
+                {
+                    Configuration.General.HideThingsNotAvailable = hideThingsNotAvailable;
+                    Save();
+                }
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip(_L("If you are on free trial, or do not own the current expansion, this will hide content in locked expansions"));
             }
         }
 
@@ -406,6 +432,13 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                 if (ImGui.Checkbox(_L("Before each Interact, switch to the job a quest was accepted with"), ref sameJobThroughoutQuest))
                 {
                     Configuration.General.SameJobThroughoutQuest = sameJobThroughoutQuest;
+                    Save();
+                }
+
+                bool ignoreNextQuestIfPrioSet = Configuration.General.IgnoreNextQuestIfPrioSet;
+                if (ImGui.Checkbox(_L("Ignore 'next quest' if Priority Quests has valid alternative"), ref ignoreNextQuestIfPrioSet))
+                {
+                    Configuration.General.IgnoreNextQuestIfPrioSet = ignoreNextQuestIfPrioSet;
                     Save();
                 }
 

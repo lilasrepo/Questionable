@@ -630,11 +630,13 @@ internal sealed class QuestController : MiniTaskController<QuestController>
             }
             else
             {
-                (ElementId? currentQuestId, currentSequence, MainScenarioQuestState msqState) = _questFunctions.GetCurrentQuest(allowNewMsq: AutomationType != EAutomationType.SingleQuestB);
+                (ElementId? currentQuestId, currentSequence, MainScenarioQuestState msqState) =
+                    _questFunctions.GetCurrentQuest(allowNewMsq: AutomationType != EAutomationType.SingleQuestB);
                 (ElementId, byte)? priorityQuestOption =
                     _priorityManager.Quests
                         .Where(x => !_priorityManager.IsAcceptOnly(x.Id))
-                        .Where(x => _questFunctions.IsReadyToAcceptQuest(x.Id) || _questFunctions.IsQuestAccepted(x.Id))
+                        .Where(x => _questFunctions.IsReadyToAcceptQuest(x.Id, ignoreLevel: true) ||
+                                    _questFunctions.IsQuestAccepted(x.Id))
                         .Select(x => (x.Id, QuestFunctions.GetQuestProgressInfo(x.Id)?.Sequence ?? 0))
                         .FirstOrDefault();
                 if (priorityQuestOption is { Item1: not null } priorityQuest)
@@ -899,6 +901,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>
             }
             _logger.LogInformation("Stopping automatic questing");
             AutomationType = EAutomationType.Manual;
+            StartedQuest = null;
             NextQuest = null;
             GatheringQuest = null;
             _lastTaskUpdate = DateTime.Now;
@@ -1077,7 +1080,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>
     protected override void OnTaskComplete(ITask task)
     {
         if (task is WaitAtEnd.WaitQuestCompleted)
-            SimulatedQuest = null;
+            SimulatedQuest = StartedQuest = null;
 
     }
 

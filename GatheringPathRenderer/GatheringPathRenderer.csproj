@@ -15,7 +15,7 @@
         <NoWarn>NU1510</NoWarn>
     </PropertyGroup>
   <PropertyGroup>
-    <DalamudLibPath>$(MSBuildThisFileDirectory)..\..\..\TC_ok\_dalamud_api13\</DalamudLibPath>
+    <DalamudLibPath>$(MSBuildThisFileDirectory)..\..\..\ref\_dalamud_api13\</DalamudLibPath>
   </PropertyGroup>
 
 
@@ -69,6 +69,10 @@
     </Reference>
     <Reference Include="InteropGenerator.Runtime">
       <HintPath>$(DalamudLibPath)InteropGenerator.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Serilog">
+      <HintPath>$(DalamudLibPath)Serilog.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Dalamud.Bindings.ImPlot">

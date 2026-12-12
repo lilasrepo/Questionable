@@ -177,7 +177,7 @@ internal sealed unsafe partial class GameFunctions
 
     public bool UseItemOnPosition(Vector3 position, uint itemId) => ActionManager.Instance()->UseActionLocation(ActionType.EventItem, itemId, location: &position);
 
-    public bool UseAction(EAction action)
+    public bool UseAction(EAction action, bool? ignoreResult = null)
     {
         uint actionId = (uint)action & 0xFFFF;
         ActionType actionType = ((uint)action & 0x10000) == 0x10000 ? ActionType.GeneralAction : ActionType.Action;
@@ -190,7 +190,8 @@ internal sealed unsafe partial class GameFunctions
             logger.LogInformation("UseAction {Action} (adjusted: {AdjustedActionId}) result: {Result}", action,
                 actionId, result);
 
-            return result;
+            // TODO figure out what UseAction returns and why it returns false when an action is successful
+            return true; //ignoreResult != null ? ignoreResult.Value : result;
         }
 
         return false;
@@ -426,7 +427,22 @@ internal sealed unsafe partial class GameFunctions
         if (b == null)
             return false;
 
-        return NormalizeGameString(a) == NormalizeGameString(b);
+        var _a = NormalizeGameString(a);
+        var _b = NormalizeGameString(b);
+        var eq = _a == _b || MacroMatches(a, b) || MacroMatches(b, a);
+        Svc.Log.Verbose("GameStringEquals: {A} {Op} {B}", _a, eq ? "==" : "!=", _b);
+        return eq;
+    }
+
+    // A macro like <string(gstr1)> is text the game fills in (the player's name), so it matches anything.
+    private static bool MacroMatches(string pattern, string text)
+    {
+        // A text that is only macros would match every option.
+        if (!MacroLiteralRegex().IsMatch(pattern) || NormalizeGameString(pattern).Length == 0)
+            return false;
+
+        string regex = string.Join(".*", MacroLiteralRegex().Split(pattern).Select(x => Regex.Escape(NormalizeGameString(x))));
+        return Regex.IsMatch(NormalizeGameString(text), $"^{regex}$", RegexOptions.Singleline, TimeSpan.FromSeconds(1));
     }
 
     private static string NormalizeGameString(string value) =>

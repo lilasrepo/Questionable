@@ -16,16 +16,17 @@ namespace Questionable.Controller.Steps.Interactions;
 // TODO: refactor — heavy nesting (22 lines indented ≥6 levels, max indent ~12 levels).
 internal static class Interact
 {
-    static string JobGearsetError(string arg0, string arg1) => _LF(
-        "_JobGearsetError",
-        arg0, arg1);
-    internal sealed class Factory(AutomatonIpc automatonIpc, Configuration configuration, RedoUtil redoUtil) : ITaskFactory
+    internal sealed class Factory(AutomatonIpc automatonIpc, BossModIpc bossModIpc, Configuration configuration, RedoUtil redoUtil) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
             if (step.InteractionType is EInteractionType.AcceptQuest or EInteractionType.CompleteQuest
                 or EInteractionType.SinglePlayerDuty)
             {
+                if (step.InteractionType == EInteractionType.SinglePlayerDuty &&
+                    bossModIpc.IsConfiguredToRunSoloInstance(quest.Id, step.SinglePlayerDutyOptions))
+                    yield return new SinglePlayerDuty.LeaveParty();
+
                 if (step.InteractionType is EInteractionType.AcceptQuest && sequence.Sequence > 0 && redoUtil.IsRedoActive())
                 {
                     // Can't accept other quests during NG+
@@ -131,6 +132,7 @@ internal static class Interact
         ICondition condition,
         IObjectTable objectTable,
         ClassJobUtils classJobUtils,
+        //DalamudInitializer dalamudInitializer,
         ILogger<DoInteract> logger)
         : TaskExecutor<Task>, IConditionChangeAware
     {
@@ -226,6 +228,18 @@ internal static class Interact
                 if (ProgressContext.WasInterrupted())
                     return ETaskResult.StillRunning;
 
+                // started this, realised i don't have a good way to test it. in theory there's a way here to catch
+                // 'unable to execute command while x' and recover to retry the interact
+                //if (dalamudInitializer.FlagUnableExecuteCommand)
+                //{
+                //    logger.LogDebug("FlagUnableExecuteCommand");
+                //    dalamudInitializer.FlagUnableExecuteCommand = false;
+                //    // might just be landing, retry interaction
+                //    _interactionState = EInteractionState.None;
+                //    _continueAt = DateTime.Now.AddSeconds(1);
+                //    return ETaskResult.StillRunning;
+                //}
+
                 if (ProgressContext.WasSuccessful() || _interactionState == EInteractionState.InteractionConfirmed)
                 {
                     if (delayedFinalCheck)
@@ -312,7 +326,7 @@ internal static class Interact
                     }
                     if (acceptableJobs.Count == 0)
                         throw new Exception(_LF("_JobGearsetError", firstItem.ToFriendlyString(), Task.Quest.Info.Name));
-                    if (classJobUtils.ClassToJobStone(candidate) is (Job job, ushort item))
+                    if (ClassJobUtils.ClassToJobStone(candidate) is (Job job, ushort item))
                     {
                         _unequipItem = item;
                         logger.LogInformation("Current job {ClassJob} is not valid for {QuestId}, changing to {AcceptableJob} via {MiddleJob}",

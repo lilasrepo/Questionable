@@ -2,7 +2,7 @@ using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Types;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.Group;
+using FFXIVClientStructs.FFXIV.Client.UI.Info;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Steps.Movement;
@@ -48,6 +48,7 @@ internal static class SinglePlayerDuty
         public const ushort Nightkin = 676;
         public const ushort WarmthOfFamily = 1244;
         public const ushort BarThePassage = 1246;
+        public const ushort Holyfist = 261;
     }
 
     internal sealed class Factory
@@ -82,11 +83,7 @@ internal static class SinglePlayerDuty
                 }
 
                 yield return new MountStep.UnmountTask();
-                //if (ShouldLeaveParty || condition[ConditionFlag.ParticipatingInCrossWorldPartyOrAlliance])
-                //{
-                //    yield return new LeaveParty();
-                //    yield return new WaitAtStart.WaitDelay(TimeSpan.FromSeconds(0.5));
-                //}
+
                 if (tId == SpecialTerritories.Patisserie)
                     yield return new Commence(cfcId);
                 yield return new StartSinglePlayerDuty(cfcId);
@@ -256,6 +253,14 @@ internal static class SinglePlayerDuty
                         yield return new MoveTask(SpecialTerritories.BarThePassage, point);
                     }
                     yield return new SetTarget(18032);
+                }
+                else if (tId == SpecialTerritories.Holyfist)
+                {
+                    for (var _ = 0; _ < 3; _++)
+                        foreach (EAction action in new List<EAction>()
+                                { EAction.Bootshine, EAction.TrueStrike, EAction.SnapPunch })
+                            yield return new ActionStep.UseOnObject(879, quest, action, CompletionQuestVariablesFlags: null, IgnoreResult: true, Timeout: 3);
+                    yield return new EnableAi();
                 }
 
                 //else if (tId == SpecialTerritories.ViperTutorial)
@@ -447,7 +452,10 @@ internal static class SinglePlayerDuty
             if (GameFunctions.GetBaseID(targetManager.Target) == Task.DataId)
                 return ETaskResult.TaskComplete;
 
-            IGameObject? gameObject = objectTable.FirstOrDefault(x => GameFunctions.GetBaseID(x) == Task.DataId);
+            IGameObject? gameObject = objectTable
+                .Where(x => GameFunctions.GetBaseID(x) == Task.DataId)
+                .OrderBy(x => Vector3.Distance(x.Position, objectTable[0]!.Position))
+                .FirstOrDefault();
             if (gameObject == null)
                 return ETaskResult.StillRunning;
 
@@ -603,21 +611,12 @@ internal static class SinglePlayerDuty
 
         public bool LeavePartyAction()
         {
-            commandManager.ProcessCommand("/leave"); // TODO find a cleaner way to do this, and also a thing to check if it's done
+            // porting-note(api13): FFXIVClientStructs 6966 has no InfoProxyCrossRealm.IsLocalPlayerInParty /
+            // InfoProxyPartyMember.LeaveParty / DisbandParty; keep the pre-refresh upstream form.
+            commandManager.ProcessCommand("/leave");
             return true;
         }
 
         public override bool ShouldInterruptOnDamage() => false;
-    }
-
-    public static unsafe bool ShouldLeaveParty
-    {
-        get
-        {
-            GroupManager* groupManager = GroupManager.Instance();
-            var memberCount = groupManager->MainGroup.MemberCount;
-            Svc.Log.Debug($"ShouldLeaveParty: {memberCount > 1} {memberCount}");
-            return memberCount > 1;
-        }
     }
 }

@@ -1,6 +1,7 @@
 {
   "counts": {
     "GatheringPathRenderer/GatheringPathRenderer.json": 1,
+    "GatheringPathRenderer/packages.lock.json": 1,
     "Questionable/Controller/CombatModules/ItemUseModule.cs": 1,
     "Questionable/Controller/GameUi/InteractionUiController.cs": 1,
     "Questionable/External/StylistIpc.cs": 1,

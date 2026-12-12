@@ -15,6 +15,7 @@ using Questionable.Model.Questing;
 using static Questionable.Domain.QuestInfo;
 using static Questionable.Utils.CacheUtils;
 using GrandCompany = FFXIVClientStructs.FFXIV.Client.UI.Agent.GrandCompany;
+using Achievement = FFXIVClientStructs.FFXIV.Client.Game.UI.Achievement;
 using Quest = Questionable.Domain.Quest;
 
 namespace Questionable.Functions;
@@ -417,7 +418,8 @@ internal sealed unsafe class QuestFunctions
         // is one you've just completed. We return 255 as sequence here, since that is the end of said quest;
         // but this is just really hoping that this breaks nothing.
         if (IsQuestComplete(currentQuest))
-            return (new(currentQuest, 255, MainScenarioQuestState.Available), _LF("Quest {0} complete", currentQuest.Value));
+            return (QuestReference.NoQuest(MainScenarioQuestState.Unavailable), _LF("Quest {0} complete", currentQuest.Value));
+        //return (new(currentQuest, 255, MainScenarioQuestState.Available), _LF("Quest {0} complete", currentQuest.Value));
 
         if (!IsReadyToAcceptQuest(currentQuest))
             return (QuestReference.NoQuest(MainScenarioQuestState.Unavailable), _LF("Not ready to accept quest {0}", currentQuest.Value));
@@ -765,14 +767,14 @@ internal sealed unsafe class QuestFunctions
         if (elementId is AlliedSocietyDailyId)
             return false;
         if (elementId is UnlockLinkId unlockLinkId)
-            return IsQuestComplete(unlockLinkId);
+            return IsUnlockLinkUnlocked(unlockLinkId);
 
         throw new ArgumentOutOfRangeException(nameof(elementId));
     }
 
     public bool IsQuestComplete(QuestId questId) => QuestManager.IsQuestComplete(questId.Value);
 
-    public bool IsQuestComplete(UnlockLinkId unlockLinkId) => UIState.Instance()->IsUnlockLinkUnlocked(unlockLinkId.Value);
+    public bool IsUnlockLinkUnlocked(UnlockLinkId unlockLinkId) => UIState.Instance()->IsUnlockLinkUnlocked(unlockLinkId.Value);
 
     public bool IsQuestFinishedForPriorityRemoval(ElementId elementId)
     {
@@ -788,7 +790,7 @@ internal sealed unsafe class QuestFunctions
         return IsQuestComplete(elementId);
     }
 
-    public (bool, string[]?) IsQuestLocked(ElementId elementId, ElementId? extraCompletedQuest = null)
+    public (bool isLocked, string[]? reasons) IsQuestLocked(ElementId elementId, ElementId? extraCompletedQuest = null)
     {
         if (elementId is QuestId questId)
             return IsQuestLocked(questId, extraCompletedQuest);
@@ -802,7 +804,7 @@ internal sealed unsafe class QuestFunctions
         throw new ArgumentOutOfRangeException(nameof(elementId));
     }
 
-    private (bool, string[]) IsQuestLocked(QuestId questId, ElementId? extraCompletedQuest = null)
+    private (bool isLocked, string[]? reasons) IsQuestLocked(QuestId questId, ElementId? extraCompletedQuest = null)
     {
         PlayerState* playerState = PlayerState.Instance();
         List<string> lockedReason = [];
@@ -817,15 +819,26 @@ internal sealed unsafe class QuestFunctions
                 lockedReason.Add(_L("Rank"));
         }
 
+        // quest is in a ng+ chapter, and the chapter id is a known class quest group
         bool isClassQuest = questInfo.NewGamePlusChapter != 0 &&
             QuestData.JobToClassQuestChapterIds.Values
                 .Any(x => x.Contains(questInfo.NewGamePlusChapter));
-        if ((isClassQuest && questInfo.ClassJobs.Count >= 1) || questInfo.ClassJobs.Count == 1)
+        // if this is a class quest with only one or two acceptable jobs (i.e class or job)
+        if (isClassQuest && questInfo.ClassJobs.Count >= 1 && questInfo.ClassJobs.Count <= 2)
         {
             var levels = PlayerState.Instance()->ClassJobLevels;
             var index = questInfo.ClassJobs[0].GetData().ExpArrayIndex;
             if (index >= 0 && levels.Length > index && levels[index] < questInfo.Level)
                 lockedReason.Add($"{_L("Low level")} ({questInfo.ClassJobs[0]})");
+        }
+        // if this is a class quest with a wider range of acceptable jobs (i.e an unlock quest)
+        if (isClassQuest && questInfo.ClassJobs.Count > 5)
+        {
+            var levels = PlayerState.Instance()->ClassJobLevels;
+            var highest = levels.IndexOf(levels.ToArray().Max());
+            var highestJob = questInfo.ClassJobs.Where(x => x.GetData().ExpArrayIndex == highest).FirstOrNull();
+            if (highestJob != null && levels[highest] < questInfo.Level)
+                lockedReason.Add($"{_L("Low level")} ({ClassJobUtils.ClassToJobStone(highestJob.Value).Item1})");
         }
 
         if (questInfo.AlliedSociety != EAlliedSociety.None)
@@ -883,34 +896,82 @@ internal sealed unsafe class QuestFunctions
 
         bool questPrereqs = questId.Value switch
         {
-            432 => AllMountsUnlocked(new ushort[] { 28, 29, 30, 31, 40, 43 }),
-            1550 => AllMountsUnlocked(new ushort[] { 75, 76, 77, 78, 90, 98, 104 }),
-            3200 => AllMountsUnlocked(new ushort[] { 115, 116, 133, 144, 158, 172, 182 }),
-            4057 => AllMountsUnlocked(new ushort[] { 189, 192, 205, 217, 226, 238, 249 }),
-            4795 => AllMountsUnlocked(new ushort[] { 261, 262, 293, 306, 315, 325, 332 }),
-            5469 => AllMountsUnlocked(new ushort[] { 345, 346, 363, 389, 407, 422, 444 }),
+            // EX mounts
+            432 => AllMountsUnlocked(28, 29, 30, 31, 40, 43),
+            1550 => AllMountsUnlocked(75, 76, 77, 78, 90, 98, 104),
+            3200 => AllMountsUnlocked(115, 116, 133, 144, 158, 172, 182),
+            4057 => AllMountsUnlocked(189, 192, 205, 217, 226, 238, 249),
+            4795 => AllMountsUnlocked(261, 262, 293, 306, 315, 325, 332),
+            5469 => AllMountsUnlocked(345, 346, 363, 389, 407, 422, 444),
+            // gold saucer
+            576 => RaceChocoboRank40(),
+            4081 => IsAchievementComplete(2819),
+            // blue mage
+            3195 => IsUnlockLinkUnlocked(new(113)),
+            // potd floor 50
+            2387 => IsAchievementComplete(1580),
+            1557 => IsAchievementComplete(1580),
+            3131 => IsAchievementComplete(1580),
+            // merchants tale advanced
+            5459 => IsAchievementComplete(3892, 3893, 3894),
+            // deliveries
+            3006 => IsAchievementComplete(1972), // mnaago
+            3140 => IsAchievementComplete(2070), // kurenai
+            3178 => IsAchievementComplete(2186), // adkiragh
+            3730 => IsAchievementComplete(2428), // kai-shirr
+            3731 => IsAchievementComplete(2429),
+            3890 => IsAchievementComplete(2627), // ehll tou
+            4080 => IsAchievementComplete(2837), // charlemend
+            4524 => IsAchievementComplete(3062), // ameliance
+            4525 => IsAchievementComplete(3063),
+            4716 => IsAchievementComplete(3167), // anden
+            4816 => IsAchievementComplete(3355), // margrat
+            5240 => IsAchievementComplete(3596), // nitowikwe
+            5461 => IsAchievementComplete(3990), // aunt tii
+            // doman enclave
+            3153 => DomanEnclaveStoryProgress(75),
             _ => true
         };
         if (!questPrereqs)
             lockedReason.Add(_L("Prerequisites not met"));
 
-        bool achievementPrereqs = questId.Value switch
-        { // TODO add achievement checks
-            4081 => false, // The Adventurer with All The Cards (triad 1-150)
-            576 => false, // Like Sire Like Fledgling (chocobo breeding)
-            _ => true
-        };
-        if (!achievementPrereqs)
-            lockedReason.Add(_L("Achievement"));
-
-        if (QuestData.CollaborationQuests.Contains(questId) &&
-                !EventInfoComponent.EventQuests.Any(eq => eq.QuestIds.Contains(questId)))
+        if (questInfo.IsSeasonalEvent &&
+                !EventInfoComponent.EventQuests.Any(eq =>
+                    eq.QuestIds.Contains(questId) &&
+                    (eq.StartsAtUtc == null || eq.StartsAtUtc < DateTime.UtcNow) &&
+                    eq.EndsAtUtc >= DateTime.UtcNow))
             lockedReason.Add(_L("Limited time event"));
 
         return (lockedReason.Count > 0, lockedReason.ToArray());
     }
 
-    private unsafe bool AllMountsUnlocked(ushort[] mounts) => mounts.All(x => PlayerState.Instance()->IsMountUnlocked(x));
+    private bool DomanEnclaveStoryProgress(byte milestone)
+    {
+        var enclave = DomanEnclaveManager.Instance();
+        if (enclave->IsLoaded)
+            return enclave->State.CurrentMilestone >= milestone;
+        return false;
+    }
+
+    private bool AllMountsUnlocked(params ushort[] mounts) => mounts.All(x => PlayerState.Instance()->IsMountUnlocked(x));
+    private bool RaceChocoboRank40() => RaceChocoboManager.Instance()->Rank >= 40;
+    private bool _achievementsRequested;
+    private bool IsAchievementComplete(params int[] achievementIds)
+    {
+        if (!Achievement.Instance()->IsLoaded())
+        {
+            if (!_achievementsRequested)
+                AgentAchievement.Instance()->Show();
+            _achievementsRequested = true;
+            return false;
+        }
+        if (_achievementsRequested)
+        {
+            AgentAchievement.Instance()->Hide();
+            _achievementsRequested = false;
+        }
+        return achievementIds.All(Achievement.Instance()->IsComplete);
+    }
 
     private bool IsQuestLocked(SatisfactionSupplyNpcId satisfactionSupplyNpcId)
     {
@@ -972,8 +1033,19 @@ internal sealed unsafe class QuestFunctions
         // is genuinely unobtainable on this client — treat it as such instead of throwing.
         if (!questData.TryGetQuestInfo(questId, out IQuestInfo? questInfoBase))
             return true;
+        var playerState = PlayerState.Instance();
         QuestInfo questInfo = (QuestInfo)questInfoBase;
-        if (questInfo.Expansion > (EExpansionVersion)PlayerState.Instance()->MaxExpansion)
+        if (questInfo.Expansion > (EExpansionVersion)playerState->MaxExpansion)
+            return true;
+
+        // unobtainable on free trial
+        if (playerState->MaxLevel == 80 &&
+            (EExpansionVersion)playerState->MaxExpansion == EExpansionVersion.Shadowbringers &&
+            (new ushort[]
+            {
+                // ventures
+                1432, 1433, 1434
+            }).Contains(questId.Value))
             return true;
 
         if (questInfo.QuestLocks.Count > 0)
@@ -989,7 +1061,7 @@ internal sealed unsafe class QuestFunctions
         if (questData.GetLockedClassQuests().Contains(questId))
             return true;
 
-        byte startingCity = PlayerState.Instance()->StartTown;
+        byte startingCity = playerState->StartTown;
         if (questInfo.StartingCity > 0 && questInfo.StartingCity != startingCity)
             return true;
 
@@ -1020,7 +1092,7 @@ internal sealed unsafe class QuestFunctions
         if (closeToHomeQuests.TryGetValue(questId.Value, out Job neededStartingClass) &&
             closeToHomeQuests.Any(x => IsQuestAcceptedOrComplete(new QuestId(x.Key))))
         {
-            Job actualStartingClass = (Job)PlayerState.Instance()->FirstClass;
+            Job actualStartingClass = (Job)playerState->FirstClass;
             if (actualStartingClass != neededStartingClass)
                 return true;
         }

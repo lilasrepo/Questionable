@@ -21,7 +21,7 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <DalamudLibPath>$(MSBuildThisFileDirectory)..\..\..\TC_ok\_dalamud_api13\</DalamudLibPath>
+        <DalamudLibPath>$(MSBuildThisFileDirectory)..\..\..\ref\_dalamud_api13\</DalamudLibPath>
     </PropertyGroup>
 
     <ItemGroup>
@@ -53,7 +53,7 @@
              submodules. Rather than vendor three more copies, point at the ones this repo
              already ports and ships, which keeps them version-matched to the deployed
              plugins. Cross-tree ProjectReference is the existing convention here (AutoDuty
-             references TC_forward/WrathCombo/WrathCombo.API exactly this way). -->
+             references TC/WrathCombo/WrathCombo.API exactly this way). -->
         <ProjectReference Include="..\..\WrathCombo\WrathCombo.API\WrathCombo.API.csproj" />
         <ProjectReference Include="..\..\Artisan\PunishLib\PunishLib\PunishLib.csproj" />
         <ProjectReference Include="..\..\NotificationMaster\NotificationMasterAPI\NotificationMasterAPI\NotificationMasterAPI.csproj" />
