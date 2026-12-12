@@ -7,8 +7,11 @@ internal interface IPCUtils
         internal static bool IsInstalled(string pluginName) =>
             Svc.PluginInterface.InstalledPlugins.Any(p => p.InternalName == pluginName && p.IsLoaded);
 
+        // porting-note(api13): match InternalName, not display Name. lilasrepo publishes every plugin as
+        // "<Name> [TC api13]", so a Name match never finds vnavmesh/Artisan/... and every IPC reads as not loaded
+        // (Questionable then waits on Wait(navmesh) forever). All callers pass the InternalName.
         internal static Version? Version(string pluginName) =>
-            Svc.PluginInterface.InstalledPlugins.FirstOrDefault(p => p.Name == pluginName && p.IsLoaded)?.Version;
+            Svc.PluginInterface.InstalledPlugins.FirstOrDefault(p => p.InternalName == pluginName && p.IsLoaded)?.Version;
 
         internal static void DisposeAll(EzIPCDisposalToken[] _disposalTokens)
         {
