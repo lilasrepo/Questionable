@@ -4,9 +4,11 @@ using Lumina.Text.ReadOnly;
 
 namespace Questionable.Utils;
 
-// B-passthrough: I18N.DotNet is unavailable on the TC net9/API13 NuGet feed, so _L/_LF
-// become identity passthroughs. Every upstream call site compiles unchanged and the
-// English source strings are used verbatim (the TC client localizes game text itself).
+// I18N.DotNet is unavailable on the TC net9/API13 NuGet feed, so _L/_LF read upstream's own
+// Resources/I18N.xml (embedded) directly: same keys, same translations, no package. Language =
+// Configuration.General.Language (upstream's own selector); its default "en" follows Dalamud,
+// so a client whose Dalamud UI language is "tw" gets zh-tw without touching the setting.
+// A missing key or a failed format falls back to the English source string.
 //
 // _T is deliberately NOT a passthrough. Despite living next to _L/_LF it never touches
 // I18N.DotNet -- it reads the *game's own* localized Excel text for a row id, which works
@@ -19,19 +21,84 @@ internal static class LocalizeShortcut
     private static IDataManager _dataManager = null!;
     private static IClientState _clientState = null!;
 
-    // Signature tracks upstream, which grew dataManager/clientState parameters for _T. The
-    // configuration argument is unused here -- it only drove I18N.DotNet debug wrapping.
+    private static Configuration? _configuration;
+    private static string? _loadedLanguage;
+    private static Dictionary<string, string> _strings = new(StringComparer.Ordinal);
+
+    // Signature tracks upstream, which grew dataManager/clientState parameters for _T.
     internal static void Initialize(Configuration configuration, IDataManager dataManager,
         IClientState clientState)
     {
+        _configuration = configuration;
         _dataManager = dataManager;
         _clientState = clientState;
     }
 
-    internal static string _L(string input) => input;
+    private static string EffectiveLanguage()
+    {
+        var configured = _configuration?.General.Language ?? "en";
+        if (configured != "en")
+            return configured;
+        try
+        {
+            return global::ECommons.DalamudServices.Svc.PluginInterface?.UiLanguage == "tw" ? "zh-tw" : "en";
+        }
+        catch
+        {
+            return "en";
+        }
+    }
 
-    internal static string _LF(string input, params object[] args) =>
-        args.Length == 0 ? input : string.Format(input, args);
+    private static Dictionary<string, string> Strings()
+    {
+        var language = EffectiveLanguage();
+        if (language == _loadedLanguage)
+            return _strings;
+        var table = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (language != "en")
+        {
+            try
+            {
+                using var stream = typeof(LocalizeShortcut).Assembly.GetManifestResourceStream("Resources.I18N.xml");
+                if (stream != null)
+                {
+                    foreach (var entry in System.Xml.Linq.XDocument.Load(stream).Descendants("Entry"))
+                    {
+                        var key = entry.Element("Key")?.Value;
+                        var value = entry.Elements("Value")
+                            .FirstOrDefault(v => string.Equals((string?)v.Attribute("lang"), language, StringComparison.OrdinalIgnoreCase))?.Value;
+                        if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(value))
+                            table.TryAdd(key, value);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                table.Clear();
+            }
+        }
+        _strings = table;
+        _loadedLanguage = language;
+        return table;
+    }
+
+    internal static string _L(string input) =>
+        input != null && Strings().TryGetValue(input, out var output) ? output : input!;
+
+    internal static string _LF(string input, params object[] args)
+    {
+        if (input != null && Strings().TryGetValue(input, out var format))
+        {
+            try
+            {
+                return string.Format(format, args);
+            }
+            catch (FormatException)
+            {
+            }
+        }
+        return args.Length == 0 ? input! : string.Format(input!, args);
+    }
 
     private static readonly Dictionary<(Type, uint), string> _translatedStrings = [];
 

@@ -115,5 +115,9 @@
         <EmbeddedResource Include="Controller\CombatModules\BossModPreset_QuestBattle.json">
             <LogicalName>Questionable.Controller.CombatModules.BossModPreset.QuestBattle</LogicalName>
         </EmbeddedResource>
+        <!-- TC: upstream's own translations, read by the pinned LocalizeShortcut.cs (no I18N.DotNet on TC). -->
+        <EmbeddedResource Include="Resources\I18N.xml">
+            <LogicalName>Resources.I18N.xml</LogicalName>
+        </EmbeddedResource>
     </ItemGroup>
 </Project>
