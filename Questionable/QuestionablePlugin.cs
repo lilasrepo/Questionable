@@ -92,7 +92,7 @@ public sealed class QuestionablePlugin : IDalamudPlugin
         IGameInteropProvider gameInteropProvider,
         ITextureProvider textureProvider)
     {
-        ArgumentNullException.ThrowIfNull(pluginInterface);
+        ArgumentNullException.ThrowIfNull(pluginInterface); TcMenu.Init(pluginInterface);
         ArgumentNullException.ThrowIfNull(chatGui);
         this.pluginInterface = pluginInterface;
         this.clientState = clientState;

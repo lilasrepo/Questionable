@@ -36,6 +36,9 @@ internal sealed unsafe class InterruptHandler : IDisposable
             _processActionEffectHook.Disable();
             _processActionEffectHook.Dispose();
         }, _logger);
+        // porting-note(TC): the call above is skipped while the game shuts down, which leaked the hook
+        if (!_processActionEffectHook.IsDisposed)
+            _processActionEffectHook.Dispose();
     }
 
     public event EventHandler? Interrupted;

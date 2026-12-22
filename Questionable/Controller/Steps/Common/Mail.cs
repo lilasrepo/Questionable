@@ -78,10 +78,35 @@ internal static class Mail
 
     private static unsafe bool CloseMail()
     {
-        // B1(api13): FFXIVClientStructs 6966 has no AgentLetter / AgentLetterView (it carries
-        // LetterDataModule, InfoProxyLetter and LetterNumberArray instead), so the whole
-        // close-the-mail-window path cannot be expressed here. Reporting 'not closed' makes the
-        // caller fall through to its own timeout rather than act on a fabricated success.
-        return false;
+        // porting-note(api13): CS 6966 has no AgentLetter / AgentLetterView; AgentId.Letter is LetterList there, and only AgentInterface members are used
+        AgentInterface* agentLetter = AgentModule.Instance()->GetAgentByInternalId(AgentId.LetterList);
+        AgentInterface* agentLetterView = AgentModule.Instance()->GetAgentByInternalId(AgentId.LetterView);
+        if (agentLetter == null)
+            return false;
+        if (agentLetterView != null && agentLetterView->IsAgentActive())
+        {
+            uint addonId = agentLetterView->GetAddonId();
+            if (addonId != 0)
+            {
+                AtkUnitBase* addon = AtkStage.Instance()->RaptureAtkUnitManager->GetAddonById((ushort)addonId);
+                if (addon != null)
+                {
+                    addon->FireCallbackInt(-1);
+                }
+            }
+        }
+        if (agentLetter != null && agentLetter->IsAgentActive())
+        {
+            uint addonId = agentLetter->GetAddonId();
+            if (addonId != 0)
+            {
+                AtkUnitBase* addon = AtkStage.Instance()->RaptureAtkUnitManager->GetAddonById((ushort)addonId);
+                if (addon != null)
+                {
+                    addon->FireCallbackInt(-1);
+                }
+            }
+        }
+        return true;
     }
 }

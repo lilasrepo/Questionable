@@ -40,7 +40,13 @@ internal sealed unsafe class CameraFunctions : IDisposable
         }
     }
 
-    public void Dispose() => IpcInvoke.TryOnFrameworkThread(_framework, () => _rmiCameraHook.Dispose(), _logger);
+    public void Dispose()
+    {
+        IpcInvoke.TryOnFrameworkThread(_framework, () => _rmiCameraHook.Dispose(), _logger);
+        // porting-note(TC): the call above is skipped while the game shuts down, which leaked the hook
+        if (!_rmiCameraHook.IsDisposed)
+            _rmiCameraHook.Dispose();
+    }
 
     private static float Deg2Rad(int degrees) => degrees * ((float)Math.PI / 180f);
 
@@ -74,11 +80,18 @@ internal sealed unsafe class CameraFunctions : IDisposable
 
     private void RMICameraDetour(Camera* self, int inputMode, float speedH, float speedV)
     {
-        // B1: API12 Camera struct lacks DirH/DirV/InputDeltaH/InputDeltaV (game-7.5 fields).
-        // Pass through to original; auto-camera-face during quests is disabled.
-        // TODO(api12): port via raw struct offsets if camera-face becomes critical.
         _rmiCameraHook.Original(self, inputMode, speedH, speedV);
-        Enabled = false;
+        if (IgnoreUserInput || inputMode == 0) // let user override...
+        {
+            float dt = Framework.Instance()->FrameDeltaTime;
+            float deltaH = Normalized(DesiredAzimuth - self->DirH);
+            float deltaV = Normalized(DesiredAltitude - self->DirV);
+            float maxH = Deg2Rad(180);
+            float maxV = Deg2Rad(180);
+            self->InputDeltaH = Math.Clamp(deltaH, -maxH, maxH);
+            self->InputDeltaV = Math.Clamp(deltaV, -maxV, maxV);
+            Enabled = false;
+        }
     }
 
     private delegate void RMICameraDelegate(Camera* self, int inputMode, float speedH, float speedV);
