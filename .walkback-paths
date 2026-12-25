@@ -32,6 +32,3 @@ Directory.Build.props
 # list no longer arrive on their own and have to be ported in by hand, the same way
 # Domain/QuestInfo.cs already works.
 Questionable/QuestionablePlugin.cs
-# Auto-promoted by plugin_update on 2026-10-18
-Questionable.IpcTest/packages.lock.json
-Questionable.IpcTest/Questionable.IpcTest.csproj
