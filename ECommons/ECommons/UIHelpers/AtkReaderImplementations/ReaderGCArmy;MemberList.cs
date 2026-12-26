@@ -1,4 +1,10 @@
-﻿using ECommons.MathHelpers;
+﻿// porting-note(api13): upstream owns this reader (ECommons e45c72d, 2025-10-04) at the
+// typo'd filename above; the api12 tree had hand-gap-filled an identical copy under the
+// clean name ReaderGCArmyMemberList.cs, which the a388ee2 anchor swap correctly discarded.
+// Kept from that copy: the AtkValue offsets below describe the GcArmyMemberList addon layout
+// and are unchanged on game 7.5, but AutoDuty's SquadronManager auto-member-select still has
+// NO runtime verification on TC game 7.1 -- RUNTIME-VERIFY before trusting the selection.
+using ECommons.MathHelpers;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System.Collections.Generic;
 

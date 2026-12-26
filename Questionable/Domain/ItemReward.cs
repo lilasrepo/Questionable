@@ -1,105 +1,49 @@
-﻿using FFXIVClientStructs.FFXIV.Client.Game.UI;
+﻿using Dalamud.Utility;
+using ECommons.DalamudServices;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using Lumina.Excel.Sheets;
-using Questionable.Model.Common;
-using Questionable.Model.Questing;
 namespace Questionable.Domain;
 
-public abstract record ItemReward(ItemRewardDetails Item)
+public sealed class ItemReward(Item item, EItemRewardType type, ElementId elementId)
 {
-    public uint ItemId => Item.ItemId;
-    public string Name => Item.Name;
-    public ElementId ElementId => Item.ElementId;
-    public TimeSpan CastTime => Item.CastTime;
-    public abstract EItemRewardType Type { get; }
+    private const uint MaxMgp = 9_999_999;
+
+    public uint ItemId => item.RowId;
+    public string Name { get; } = item.Name.ToDalamudString().ToString();
+    public ElementId ElementId => elementId;
+    public TimeSpan CastTime => TimeSpan.FromSeconds(item.CastTimeSeconds);
+    public EItemRewardType Type => type;
+
     internal static bool IsValidCoffer(Item item) =>
         item.ItemAction.RowId is 1085 or 388 or 367 && item.ItemUICategory.RowId is 61;
 
-    internal static ItemReward? CreateFromItem(Item item, ElementId elementId)
+    internal static ItemReward? Create(Item item, ElementId elementId)
     {
-        if (IsValidCoffer(item))
-            return new CofferReward(new(item, elementId));
-
-        // api13: this Lumina's ItemAction has no named Action RowRef. The ids upstream compares
-        // against (1322 mount / 853 minion / 20086 fashion accessory / 25183 orchestrion roll /
-        // 3357 triple triad card / 2633 unlock link) are the ItemAction TYPE ids, which api13
-        // does expose as ItemAction.Type (UInt16, Cecil-verified) -- so the feature is kept.
-        if (item.ItemAction.Value is var itemAction)
+        EItemRewardType? type = IsValidCoffer(item) ? EItemRewardType.Coffer : (uint)item.ItemAction.Value.Type switch
         {
-            if (itemAction.Type is 1322)
-                return new MountReward(new(item, elementId), item.ItemAction.Value.Data[0]);
-
-            if (itemAction.Type is 853)
-                return new MinionReward(new(item, elementId), item.ItemAction.Value.Data[0]);
-
-            if (itemAction.Type is 20086)
-                return new FashionAccessoryReward(new(item, elementId), item.ItemAction.Value.Data[0]);
-
-            if (itemAction.Type is 25183)
-                return new OrchestrionRollReward(new(item, elementId), item.AdditionalData.RowId);
-
-            if (itemAction.Type is 3357)
-                return new TripleTriadCardReward(new(item, elementId), (ushort)item.AdditionalData.RowId);
-
-            if (itemAction.Type is 2633)
-                return new UnlockLinkReward(new(item, elementId), (ushort)item.ItemAction.Value.Data[0]);
-        }
-
-        return null;
+            1322 => EItemRewardType.Mount,
+            853 => EItemRewardType.Minion,
+            20086 or 37312 => EItemRewardType.FashionAccessory,
+            25183 => EItemRewardType.OrchestrionRoll,
+            3357 => EItemRewardType.TripleTriadCard,
+            2633 => EItemRewardType.UnlockLink,
+            2136 => EItemRewardType.RecipeBook,
+            4107 => EItemRewardType.FolkloreBook,
+            3800 => EItemRewardType.Mgp,
+            1013 => EItemRewardType.Barding,
+            29459 => EItemRewardType.FramersKit,
+            _ => null,
+        };
+        return type is { } known ? new(item, known, elementId) : null;
     }
-    public abstract bool IsUnlocked();
-    public override string ToString() => $"{nameof(Type)}: {Name}";
 
-    internal sealed record MountReward(ItemRewardDetails Item, uint MountId)
-        : ItemReward(Item)
+    public unsafe bool IsUnlocked() => Type switch
     {
-        public override EItemRewardType Type => EItemRewardType.Mount;
+        EItemRewardType.Coffer => false,
+        EItemRewardType.Mgp => InventoryManager.Instance() is var inventory && inventory != null &&
+                               inventory->GetGoldSaucerCoin() + item.ItemAction.Value.Data[0] > MaxMgp,
+        _ => Svc.UnlockState.IsItemUnlocked(item),
+    };
 
-        public override unsafe bool IsUnlocked() => PlayerState.Instance()->IsMountUnlocked(MountId);
-    }
-
-    internal sealed record MinionReward(ItemRewardDetails Item, uint MinionId)
-        : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.Minion;
-
-        public override unsafe bool IsUnlocked() => UIState.Instance()->IsCompanionUnlocked(MinionId);
-    }
-
-    internal sealed record OrchestrionRollReward(ItemRewardDetails Item, uint OrchestrionRollId)
-        : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.OrchestrionRoll;
-
-        public override unsafe bool IsUnlocked() => PlayerState.Instance()->IsOrchestrionRollUnlocked(OrchestrionRollId);
-    }
-
-    internal sealed record TripleTriadCardReward(ItemRewardDetails Item, ushort TripleTriadCardId)
-        : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.TripleTriadCard;
-
-        public override unsafe bool IsUnlocked() => UIState.Instance()->IsTripleTriadCardUnlocked(TripleTriadCardId);
-    }
-
-    internal sealed record FashionAccessoryReward(ItemRewardDetails Item, uint AccessoryId)
-        : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.FashionAccessory;
-
-        public override unsafe bool IsUnlocked() => PlayerState.Instance()->IsOrnamentUnlocked(AccessoryId);
-    }
-
-    internal sealed record CofferReward(ItemRewardDetails Item) : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.Coffer;
-
-        public override bool IsUnlocked() => false;
-    }
-
-    internal sealed record UnlockLinkReward(ItemRewardDetails Item, ushort UnlockLinkId) : ItemReward(Item)
-    {
-        public override EItemRewardType Type => EItemRewardType.UnlockLink;
-
-        public override unsafe bool IsUnlocked() => UIState.Instance()->IsUnlockLinkUnlocked(UnlockLinkId);
-    }
+    public override string ToString() => $"{Type}: {Name}";
 }

@@ -21,6 +21,7 @@ internal static class LocalizeShortcut
     private static IDataManager _dataManager = null!;
     private static IClientState _clientState = null!;
 
+    internal static Action<string>? Recorder;
     private static Configuration? _configuration;
     private static string? _loadedLanguage;
     private static Dictionary<string, string> _strings = new(StringComparer.Ordinal);
@@ -83,7 +84,7 @@ internal static class LocalizeShortcut
     }
 
     internal static string _L(string input) =>
-        input != null && Strings().TryGetValue(input, out var output) ? output : input!;
+        Record(input != null && Strings().TryGetValue(input, out var output) ? output : input!);
 
     internal static string _LF(string input, params object[] args)
     {
@@ -91,14 +92,24 @@ internal static class LocalizeShortcut
         {
             try
             {
-                return string.Format(format, args);
+                return Record(string.Format(format, args));
             }
             catch (FormatException)
             {
             }
         }
-        return args.Length == 0 ? input! : string.Format(input!, args);
+        return Record(args.Length == 0 ? input! : string.Format(input!, args));
     }
+
+    private static string Record(string output)
+    {
+        Recorder?.Invoke(output);
+        return output;
+    }
+
+    internal static LocalText _LE(string input, params object[] args) =>
+        new(string.Format(CultureInfo.InvariantCulture, input, args.Select(x => x is LocalText t ? t.English : x).ToArray()),
+            _LF(input, args.Select(x => x is LocalText t ? t.Shown : x).ToArray()));
 
     private static readonly Dictionary<(Type, uint), string> _translatedStrings = [];
 
@@ -148,9 +159,9 @@ internal static class LocalizeShortcut
     /// </summary>
     private static string? ExtractAnyText(object row)
     {
-        foreach (string name in (string[])["Name", "Text"])
+        foreach (string name in (string[])["Name", "Text", "Singular"])
         {
-            var field = row.GetType().GetField(name);
+            var field = row.GetType().GetProperty(name);
             if (field?.GetValue(row) is ReadOnlySeString text)
                 return text.ExtractText();
         }
@@ -158,3 +169,5 @@ internal static class LocalizeShortcut
         return null;
     }
 }
+
+internal readonly record struct LocalText(string English, string Shown);

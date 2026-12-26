@@ -1,6 +1,5 @@
 ﻿using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using AtkValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
 namespace Questionable.Utils;
 
 internal static class AtkValueAdapter
@@ -11,7 +10,7 @@ internal static class AtkValueAdapter
             return null;
 
         if (value.String.HasValue)
-            return MemoryHelper.ReadSeStringNullTerminated(new(value.String)).WithCertainMacroCodeReplacements();
+            return MemoryHelper.ReadSeStringNullTerminated(new(value.String)).WithMacrosReplaced();
 
         return null;
     }

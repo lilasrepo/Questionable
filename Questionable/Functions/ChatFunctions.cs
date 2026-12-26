@@ -1,9 +1,6 @@
-﻿using System.Collections.ObjectModel;
-using Dalamud.Game.ClientState.Objects.Types;
+using System.Collections.ObjectModel;
 using ECommons.Automation;
 using Lumina.Excel.Sheets;
-using Questionable.Model.Questing;
-using Dalamud.Game.ClientState.Objects;
 
 namespace Questionable.Functions;
 
@@ -17,7 +14,7 @@ internal sealed class ChatFunctions
 {
     private readonly ReadOnlyDictionary<EEmote, string> _emoteCommands = dataManager.GetExcelSheet<Emote>()
         .Where(x => x.RowId > 0 && x.TextCommand.IsValid)
-        .Select(x => (x.RowId, Command: x.TextCommand.Value.Command.ToString()))
+        .Select(x => (x.RowId, Command: x.TextCommand.Value.Command.ToString(null, CultureInfo.InvariantCulture)))
         .Where(x => !string.IsNullOrEmpty(x.Command) && x.Command.StartsWith('/'))
         .ToDictionary(x => (EEmote)x.RowId, x => x.Command)
         .AsReadOnly();

@@ -14,7 +14,7 @@
 
 | 插件 | 用途 | 必要 |
 |---|---|---|
-| [vnavmesh](https://github.com/lilasrepo/ffxiv_navmesh) | 自動移動 | 是 |
+| [MappingTheRealm](https://github.com/lilasrepo/MappingTheRealm) | 自動移動，取代以前的 vnavmesh | 是 |
 | [TextAdvance](https://github.com/lilasrepo/TextAdvance) | 自動推進對話與接交任務 | 是 |
 | [Lifestream](https://github.com/lilasrepo/Lifestream) | 傳送 | 是 |
 | [Boss Mod](https://github.com/lilasrepo/ffxiv_bossmod) | 任務中的戰鬥，也可以改用 Wrath Combo | 否 |

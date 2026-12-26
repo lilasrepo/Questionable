@@ -1,0 +1,1 @@
+- Bug fix: "Breath of Fresh Air" (Vath) no longer goes back to a spot you've already done after a fight. -Kage

@@ -1,25 +1,42 @@
 ﻿using NotificationMasterAPI;
-using static Questionable.External.IPCUtils;
 
 namespace Questionable.External;
 
 [RegisterSingleton]
-// B1: the NotificationMasterAPI NuGet (the IPC-client wrapper) is unavailable on the TC
-// net9/API12 feed. Out-of-game tray/taskbar notifications are stubbed out — Enabled
-// reports false (so the NotificationMaster UI controls stay disabled) and Notify is a
-// no-op. The in-game chat notification path in SendNotification is unaffected.
-internal sealed class NotificationMasterIpc
+internal sealed class NotificationMasterIpc(IDalamudPluginInterface pluginInterface, Configuration configuration) : Ipc
 {
-    public bool Enabled => false;
+    public override string InternalName => "NotificationMaster";
+    public override bool IsReady() => IpcInvoke.SafeFunc(() => IsLoaded() && Enabled, fallback: false);
+    private readonly NotificationMasterApi _api = new(pluginInterface);
+
+    public bool Enabled => _api.IsIPCReady();
+
+    public static string SoundFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media");
 
     public void Notify(string message)
     {
+        var config = configuration.Notifications;
+        if (!config.Enabled || !Enabled || config.OnlyWhenUnfocused && ECommons.Interop.WindowFunctions.ApplicationIsActivated())
+            return;
+
+        PlaySound(config.Sound);
+
+        if (config.ShowTrayMessage)
+            _api.DisplayTrayNotification("Questionable", message);
+
+        if (config.FlashTaskbar)
+            _api.FlashTaskbarIcon();
     }
 
-    // Upstream added NotifyOnFailure and calls it from QuestController/MiniTaskController.
-    // Same B1 stub as Notify -- present so those call sites compile, no-op so nothing is
-    // routed to the unavailable NotificationMasterAPI.
     public void NotifyOnFailure(string message)
     {
+        if (configuration.Notifications.NotifyOnCriticalFailure)
+            Notify(message);
+    }
+
+    public void PlaySound(string sound)
+    {
+        if (!string.IsNullOrEmpty(sound))
+            _api.PlaySound(Path.Combine(SoundFolder, sound));
     }
 }

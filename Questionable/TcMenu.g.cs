@@ -10,7 +10,7 @@ internal static class TcMenu
     private static readonly string[][] Texts =
     {
         new[] { "Punchline", "A tiny quest helper plugin.", "小小的任務助手。" },
-        new[] { "Description", "A tiny little quest helper plugin, which does quests for you automatically where possible. Uses navmesh to automatically walk to all quest waypoints, and tries to automatically complete all steps along the way (excluding dungeons, single player duties and combat).\n\nNot all quests are supported, check the discord or git repository for an up-to-date list.\n\nRequired Plugins: vnavmesh, TextAdvance, Lifestream", "小小的任務助手，會盡可能自動完成任務。使用 navmesh 自動走到所有任務地點，並嘗試自動完成過程中的每個步驟（不含副本、單人任務與戰鬥）。\n\n並非支援所有任務，最新清單請見 Discord 或 git 儲存庫。\n\n必要 plugin：vnavmesh、TextAdvance、Lifestream" },
+        new[] { "Description", "A tiny little quest helper plugin, which does quests for you automatically where possible. Uses MappingTheRealm to travel to every quest objective, and tries to automatically complete all steps along the way.\n\nNot all quests are supported, check the quest journal (/qst journal) for an updated list.\n\nIf you agree, Questionable shares whether each quest path worked, so broken paths get fixed sooner. It asks first, and never sends your character name, account or IP address.\n\nRequired Plugins: MappingTheRealm, TextAdvance\nRecommended for combat: Boss Mod", "小小的任務助手，會盡可能自動完成任務。使用 MappingTheRealm 前往每個任務目標，並嘗試自動完成過程中的每個步驟。\n\n並非支援所有任務，最新清單請見任務日誌（/qst journal）。\n\n若你同意，Questionable 會回報每條任務路線是否成功，讓有問題的路線更快修好。它會先詢問，且不會傳送角色名稱、帳號或 IP 位址。\n\n必要 plugin：MappingTheRealm、TextAdvance\n戰鬥時建議使用：Boss Mod" },
     };
 
     private static readonly string?[] Original = new string?[Texts.Length];
