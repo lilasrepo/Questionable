@@ -49,7 +49,9 @@ internal sealed class AlliedSocietyQuestFunctions
 
     public EAlliedSociety[] GetAlliedSocieties() =>
         UnlockQuests
-            .Where(s => ((QuestInfo)_questData.GetQuestInfo(new QuestId(s.Value))).Expansion <= _questRegistry.CharacterExpansion)
+            // porting-note(api13): a society newer than TC 7.20 (Yok Huy, unlock quest 5330) has no entry in questData.
+            .Where(s => _questData.TryGetQuestInfo(new QuestId(s.Value), out IQuestInfo? unlock) &&
+                        ((QuestInfo)unlock).Expansion <= _questRegistry.CharacterExpansion)
             .Select(s => s.Key)
             .ToArray();
 

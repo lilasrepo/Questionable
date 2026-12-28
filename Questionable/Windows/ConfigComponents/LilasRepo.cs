@@ -24,11 +24,13 @@ internal static class LilasRepo
         ["AutoDuty"] = "AutoDuty",
         ["AutoRetainer"] = "AutoRetainer",
         ["BossMod"] = "ffxiv_bossmod",
+        ["GatherChill"] = "Gather-Chill",
         ["Lifestream"] = "Lifestream",
         ["MappingTheRealm"] = "MappingTheRealm",
         ["NotificationMaster"] = "NotificationMaster",
         ["Stylist"] = "Stylist",
         ["TextAdvance"] = "TextAdvance",
+        ["vsatisfy"] = "ffxiv_satisfy",
         ["WrathCombo"] = "WrathCombo"
     };
 
