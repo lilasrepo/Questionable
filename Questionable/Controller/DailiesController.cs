@@ -95,7 +95,9 @@ internal sealed class DailiesController(
             societyReasons.Remove(society);
             ushort unlock = AlliedSocietyQuestFunctions.UnlockQuests.GetValueOrDefault(society);
             bool locked = questFunctions.GetRankAndReputation(society).Item1 == EAlliedSocietyRank.None;
-            if (locked && (unlock == 0 || questFunctions.IsQuestComplete(new QuestId(unlock))))
+            // porting-note(api13): a society newer than TC 7.20 (Yok Huy) has no unlock quest here.
+            bool absent = unlock != 0 && !questData.TryGetQuestInfo(new QuestId(unlock), out _);
+            if (absent || (locked && (unlock == 0 || questFunctions.IsQuestComplete(new QuestId(unlock)))))
             {
                 societyReasons[society] = _L("Society is not unlocked.");
                 continue;

@@ -31,14 +31,7 @@ internal sealed unsafe class InterruptHandler : IDisposable, ITaskInterruptionSo
 
     public void Dispose()
     {
-        IpcInvoke.TryOnFrameworkThread(_framework, () =>
-        {
-            _processActionEffectHook.Disable();
-            _processActionEffectHook.Dispose();
-        }, _logger);
-        // porting-note(TC): the call above is skipped while the game shuts down, which leaked the hook
-        if (!_processActionEffectHook.IsDisposed)
-            _processActionEffectHook.Dispose();
+        IpcInvoke.DisposeHook(_framework, _processActionEffectHook, _logger);
     }
 
     public event EventHandler? Interrupted;

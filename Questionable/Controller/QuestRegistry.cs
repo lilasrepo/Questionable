@@ -275,7 +275,7 @@ internal sealed class QuestRegistry : IDisposable
                 return false;
             }
 
-            int loaded = 0, failed = 0;
+            int loaded = 0, failed = 0, absent = 0;
             foreach (ZipArchiveEntry entry in archive.Entries)
             {
                 if (!entry.FullName.StartsWith(PathDataBundle.QuestPathPrefix, StringComparison.Ordinal) ||
@@ -285,8 +285,10 @@ internal sealed class QuestRegistry : IDisposable
                 try
                 {
                     using Stream stream = entry.Open();
-                    LoadQuestFromStream(entry.Name, stream, Quest.ESource.DownloadedBundle);
-                    ++loaded;
+                    if (LoadQuestFromStream(entry.Name, stream, Quest.ESource.DownloadedBundle))
+                        ++loaded;
+                    else
+                        ++absent;
                 }
                 catch (Exception e)
                 {
@@ -298,6 +300,8 @@ internal sealed class QuestRegistry : IDisposable
 
             _logger.LogInformation("Loaded {Loaded} quests from downloaded path bundle (data version {DataVersion}){Failed}",
                 loaded, manifest.DataVersion, failed > 0 ? string.Create(CultureInfo.InvariantCulture, $", {failed} skipped") : string.Empty);
+            if (absent > 0)
+                _logger.LogInformation("{Absent} paths in the bundle are for quests this game version does not have", absent);
         }
         catch (Exception e)
         {
@@ -336,11 +340,9 @@ internal sealed class QuestRegistry : IDisposable
         .Where(x => x.Source is not (Quest.ESource.Assembly or Quest.ESource.DownloadedBundle))
         .ToList());
 
-    private void LoadQuestFromStream(string fileName, Stream stream, Quest.ESource source)
-    {
-        if (ParseQuest(fileName, stream) is { } quest)
-            AddQuest(quest, source);
-    }
+    // False when the game has no such quest.
+    private bool LoadQuestFromStream(string fileName, Stream stream, Quest.ESource source) =>
+        ParseQuest(fileName, stream) is not { } quest || AddQuest(quest, source);
 
     internal sealed record ParsedQuest(ElementId QuestId, JsonNode Node, QuestRoot Root);
 
@@ -355,12 +357,18 @@ internal sealed class QuestRegistry : IDisposable
         return new ParsedQuest(questId, questNode, questNode.Deserialize<QuestRoot>()!);
     }
 
-    private void AddQuest(ParsedQuest parsed, Quest.ESource source)
+    private bool AddQuest(ParsedQuest parsed, Quest.ESource source)
     {
+        // porting-note(api13): paths for quests newer than TC 7.20; the lookup threw once per path, and stopped a whole folder load.
+        if (!_questData.TryGetQuestInfo(parsed.QuestId, out IQuestInfo? info))
+        {
+            _logger.LogDebug("Not loading quest {QuestId}: this game version does not have it", parsed.QuestId);
+            return false;
+        }
+
         if (source != Quest.ESource.DownloadedBundle)
             _jsonSchemaValidator.Enqueue(parsed.QuestId, parsed.Node);
 
-        IQuestInfo info = _questData.GetQuestInfo(parsed.QuestId);
         if (!ImplicitSteps.Fill(parsed.Root, info))
             _logger.LogWarning("Quest {QuestId} has an empty sequence the game data can't fill", parsed.QuestId);
 
@@ -371,6 +379,7 @@ internal sealed class QuestRegistry : IDisposable
             Info = info,
             Source = source
         };
+        return true;
     }
 
     private uint LoadFromDirectory(DirectoryInfo directory, Quest.ESource source,

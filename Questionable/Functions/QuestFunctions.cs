@@ -851,9 +851,13 @@ internal sealed class QuestFunctions
 
     private (bool isLocked, string[]? reasons) IsQuestLocked(QuestId questId, ElementId? extraCompletedQuest = null)
     {
+        // porting-note(api13): ids from presets, saved lists and other plugins can be newer than TC 7.20.
+        if (!catalog.TryGetQuestInfo(questId, out IQuestInfo? info))
+            return (true, null);
+
         List<string> lockedReason = [];
 
-        QuestInfo questInfo = (QuestInfo)catalog.GetQuestInfo(questId);
+        QuestInfo questInfo = (QuestInfo)info;
         if (questInfo.GrandCompany != GrandCompany.None)
         {
             if (questInfo.GrandCompany != GetGrandCompany())
@@ -946,11 +950,9 @@ internal sealed class QuestFunctions
 
     private bool IsQuestLocked(UnlockLinkId unlockLinkId) => IsQuestUnobtainable(unlockLinkId);
 
-    public bool IsDailyAlliedSocietyQuest(QuestId questId)
-    {
-        QuestInfo questInfo = (QuestInfo)catalog.GetQuestInfo(questId);
-        return questInfo.AlliedSociety != EAlliedSociety.None && questInfo.IsRepeatable;
-    }
+    public bool IsDailyAlliedSocietyQuest(QuestId questId) =>
+        catalog.TryGetQuestInfo(questId, out IQuestInfo? info) &&
+        info is QuestInfo { IsRepeatable: true } questInfo && questInfo.AlliedSociety != EAlliedSociety.None;
 
     public uint SocietyAllowances => state.SocietyAllowances;
 

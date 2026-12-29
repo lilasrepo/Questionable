@@ -105,7 +105,7 @@ internal sealed class EventInfoComponent
     public IEnumerable<ElementId> GetActiveQuests() => GetActiveQuests(Events,
         questFunctions.IsQuestAccepted, questFunctions.IsQuestComplete, x => questFunctions.IsQuestUnobtainable(x),
         x => questFunctions.IsReadyToAcceptQuest(x),
-        x => questData.GetQuestInfo(x).PreviousQuests.Select(p => (ElementId)p.QuestId));
+        x => questData.TryGetQuestInfo(x, out IQuestInfo? info) ? info.PreviousQuests.Select(p => (ElementId)p.QuestId) : []);
 
     // Automaton stops at the first quest that won't start.
     internal static List<ElementId> GetActiveQuests(IEnumerable<Event> events,

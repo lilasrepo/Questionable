@@ -1,6 +1,4 @@
-- Bug fix: When a quest asks you to follow someone, Questionable now keeps the right distance: not so close that they notice you, not so far that they leave you behind. If it still loses them, it starts that part over, up to three times. -Kage
-- Bug fix: Quest items now also work when the target stands on a ledge or slope, such as in "Waterbringer". -Kage
-- Bug fix: With "Don't skip cutscenes or dialogue" on, Questionable now still clicks through chocobo porters, shops and other menus that aren't story. Before, those windows stayed open. -Kage
-- Bug fix: Allied society dailies for crafters and gatherers now use your preferred crafting or gathering job when its level is high enough. Before, Questionable could take them on another one. -Kage
-- Bug fix: In Ixal dailies with a fight, Questionable now stays on your combat job until it is time to craft. Before, it travelled as a crafter and could die on the way. -Kage
-- Bug fix: "Passing Muster", "Dressed to Call" and "Prudence at This Junction" no longer stop to buy a hat when the one you wear is already good enough. -Kage
+- Feature: Profiles now also remember which allied societies to do and how many of their dailies, so each character can have its own. Custom deliveries already worked this way. -Kage
+- Change: If Boss Mod Reborn is on when you start, Questionable now switches it off for you, and turns Boss Mod on if it was off. Both change back when Questionable stops. -Kage
+- Bug fix: When another plugin, like Reliquary, asks Questionable to do a quest you already accepted, it now does that quest even if it's hidden in your journal. It did another quest instead. -Kage
+- Bug fix: Closing the game no longer leaves a warning about Questionable in the Dalamud log. -Kage

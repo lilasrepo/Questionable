@@ -8,7 +8,8 @@
 
 - 自動接任務、移動、交任務
 - 可設定優先任務清單
-- 搭配其他插件時，可處理戰鬥、製作、釣魚和副本
+- 自動完成狙擊任務
+- 搭配其他插件時，可處理戰鬥、製作、採集、老主顧交易和副本
 
 ## 搭配的插件
 
@@ -16,13 +17,16 @@
 |---|---|---|
 | [MappingTheRealm](https://github.com/lilasrepo/MappingTheRealm) | 自動移動，取代以前的 vnavmesh | 是 |
 | [TextAdvance](https://github.com/lilasrepo/TextAdvance) | 自動推進對話與接交任務 | 是 |
-| [Lifestream](https://github.com/lilasrepo/Lifestream) | 傳送 | 是 |
-| [Boss Mod](https://github.com/lilasrepo/ffxiv_bossmod) | 任務中的戰鬥，也可以改用 Wrath Combo | 否 |
+| [Boss Mod](https://github.com/lilasrepo/ffxiv_bossmod) | 戰鬥與首領機制 | 是 |
+| [Wrath Combo](https://github.com/lilasrepo/WrathCombo) | 戰鬥時改用它的技能循環 | 否 |
 | [AutoDuty](https://github.com/lilasrepo/AutoDuty) | 任務需要的副本 | 否 |
 | [Artisan](https://github.com/lilasrepo/Artisan) | 需要製作的任務 | 否 |
-| [AutoHook](https://github.com/lilasrepo/AutoHook) | 需要釣魚的任務 | 否 |
-| [CBT](https://github.com/lilasrepo/ffxiv-bundleoftweaks) | 自動完成狙擊任務 | 否 |
-| [Pandora's Box](https://github.com/lilasrepo/PandorasBox) | 自動完成副本中的即時反應動作 | 否 |
+| [Gather & Chill](https://github.com/lilasrepo/Gather-Chill) | 需要採集的任務 | 否 |
+| [vsatisfy](https://github.com/lilasrepo/ffxiv_satisfy) | 老主顧交易 | 否 |
+| [Lifestream](https://github.com/lilasrepo/Lifestream) | 完成後回家、切換角色 | 否 |
+| [AutoRetainer](https://github.com/lilasrepo/AutoRetainer) | 多個角色輪流解任務 | 否 |
+| [Stylist](https://github.com/lilasrepo/Stylist) | 自動換上更好的裝備 | 否 |
+| [NotificationMaster](https://github.com/lilasrepo/NotificationMaster) | 在遊戲外顯示通知 | 否 |
 
 ## 安裝
 
@@ -47,7 +51,13 @@
 | `/qst stop` | 停止 |
 | `/qst which` | 列出目前選取的 NPC 可接的任務 |
 | `/qst zone` | 列出目前區域可接的任務 |
+| `/qst dailies` | 完成日誌中勾選的友好部族每日任務 |
+| `/qst deliveries` | 用 vsatisfy 完成本週的老主顧交易 |
 | `/qst help` | 顯示指令說明 |
+
+## 繁中版差異
+
+- 釣魚任務和自動購買任務物品需要的插件沒有繁中版，這些步驟要自己完成。
 
 ## 問題回報
 
