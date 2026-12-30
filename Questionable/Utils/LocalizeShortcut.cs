@@ -42,7 +42,7 @@ internal static class LocalizeShortcut
             return configured;
         try
         {
-            return global::ECommons.DalamudServices.Svc.PluginInterface?.UiLanguage == "tw" ? "zh-tw" : "en";
+            return global::ECommons.DalamudServices.Svc.PluginInterface?.UiLanguage is "tw" or "zh" ? "zh-tw" : "en";
         }
         catch
         {
