@@ -27,6 +27,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Questionable.Model\Questionable.Model.csproj" />
+        <ProjectReference Include="..\QuestPaths\QuestPaths.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -50,6 +51,7 @@
         </EmbeddedResource>
         <EmbeddedResource Include="..\QuestPaths\game-facts.json" LogicalName="game-facts.json" />
         <EmbeddedResource Include="..\QuestPaths\game-facts-allow.json" LogicalName="game-facts-allow.json" />
+        <EmbeddedResource Include="..\QuestPaths\event-ends.json" LogicalName="event-ends.json" />
     </ItemGroup>
 
 </Project>

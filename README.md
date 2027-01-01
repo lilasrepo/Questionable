@@ -22,7 +22,7 @@
 | [AutoDuty](https://github.com/lilasrepo/AutoDuty) | 任務需要的副本 | 否 |
 | [Artisan](https://github.com/lilasrepo/Artisan) | 需要製作的任務 | 否 |
 | [Gather & Chill](https://github.com/lilasrepo/Gather-Chill) | 需要採集的任務 | 否 |
-| [vsatisfy](https://github.com/lilasrepo/ffxiv_satisfy) | 老主顧交易 | 否 |
+| [Satisfier](https://github.com/lilasrepo/ffxiv_satisfy) | 老主顧交易 | 否 |
 | [Lifestream](https://github.com/lilasrepo/Lifestream) | 完成後回家、切換角色 | 否 |
 | [AutoRetainer](https://github.com/lilasrepo/AutoRetainer) | 多個角色輪流解任務 | 否 |
 | [Stylist](https://github.com/lilasrepo/Stylist) | 自動換上更好的裝備 | 否 |
@@ -52,7 +52,7 @@
 | `/qst which` | 列出目前選取的 NPC 可接的任務 |
 | `/qst zone` | 列出目前區域可接的任務 |
 | `/qst dailies` | 完成日誌中勾選的友好部族每日任務 |
-| `/qst deliveries` | 用 vsatisfy 完成本週的老主顧交易 |
+| `/qst deliveries` | 用 Satisfier 完成本週的老主顧交易 |
 | `/qst help` | 顯示指令說明 |
 
 ## 繁中版差異

@@ -33,6 +33,7 @@ internal sealed class DutyConfigComponent : ConfigComponent
             .Select(x => x.Content.ValueNullable)
             .Where(x => x != null)
             .Select(x => x!.Value)
+            .Concat(dataManager.GetExcelSheet<ContentFinderCondition>().Where(x => x.ContentType.RowId == (uint)EContentType.Variant))
             // API12: skip CFC entries whose 7.5 TerritoryType row is missing from 7.1 data
             // (RowRef.Value throws InvalidOperationException on broken refs; ValueNullable returns null).
             .Where(x => x.TerritoryType.ValueNullable is not null)
@@ -135,10 +136,7 @@ internal sealed class DutyConfigComponent : ConfigComponent
         if (!DrawFold(headerText, expansion.ToString(), Configuration.Duties.ExpansionHeaderStates))
             return;
 
-        if (!_dutiesByExpansion.TryGetValue(expansion, out List<DutyInfo>? duties))
-            return;
-
-        DrawDutyTable(expansion, duties);
+        DrawDutyTable(expansion, _dutiesByExpansion[expansion]);
     }
 
     private void DrawDutyTable(EExpansionVersion expansion, List<DutyInfo> duties)
