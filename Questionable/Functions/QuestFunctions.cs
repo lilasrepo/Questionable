@@ -1040,8 +1040,20 @@ internal sealed class QuestFunctions
         if (IsQuestRemoved(questId))
             return true;
 
+        if (IsNotOpenOnTc(questId) && !IsQuestAcceptedOrComplete(questId))
+            return true;
+
         return false;
     }
+
+    // porting-note(api13): TC runs 7.3 data with 7.2 content open. These quests have full data and met requirements, so the
+    // run would walk to an NPC that never offers them. Remove a range when TC opens it.
+    private static bool IsNotOpenOnTc(QuestId questId) => questId.Value is
+        >= 5309 and <= 5320 or // Occult Crescent and its weapons (7.25)
+        >= 5326 and <= 5329 or // San d'Oria: The Second Walk (7.3)
+        >= 5364 and <= 5373 or // main scenario 7.3
+        >= 5380 and <= 5382 or // Occult Crescent weapons (7.31)
+        >= 5409 and <= 5414; // Cosmic Exploration: Phaenna (7.31)
 
     private bool IsQuestUnobtainable(UnlockLinkId unlockLinkId)
     {
